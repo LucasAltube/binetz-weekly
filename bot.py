@@ -31,6 +31,7 @@ from graph import (
     find_event_by_subject,
     find_existing_previa,
     find_last_post,
+    find_post_this_week,
     find_transcript_for_date,
     get_calendar_view,
     get_chat_messages,
@@ -122,6 +123,15 @@ def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: dateti
 
     # 1. Leer mensajes del chat para encontrar POST anterior
     messages = get_chat_messages(cliente.thread_id)
+
+    # POST-06: Idempotencia — no duplicar si ya hay POST de esta semana
+    lunes_tz = TZ.localize(lunes) if lunes.tzinfo is None else lunes
+    post_existente = find_post_this_week(messages, lunes_tz)
+    if post_existente and not dry_run:
+        msg_id = post_existente.get("id", "?")
+        logger.info(f"  POST de esta semana ya existe (id={msg_id[:20]}...), omitiendo.")
+        return "post_ya_existe"
+
     ultimo_post = find_last_post(messages)
     accionables_previos = _extraer_accionables_de_post(ultimo_post)
     logger.info(f"  Accionables previos encontrados: {len(accionables_previos)}")
@@ -132,20 +142,17 @@ def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: dateti
     vtt_text = None
 
     try:
-        # Resolver meetingId desde el threadId (ya lo tenemos hardcodeado, pero
-        # necesitamos el onlineMeetingId para los transcripts)
-        # Primero intentamos obtener el evento del calendario para el joinUrl
         cal_start = fecha_reunion.replace(hour=0, minute=0, second=0)
         cal_end = fecha_reunion.replace(hour=23, minute=59, second=59)
         eventos = get_calendar_view(cal_start, cal_end)
 
-        evento = None
-        for ev in eventos:
-            if ev.get("subject", "").strip().lower() == cliente.weekly_event_subject.strip().lower():
-                evento = ev
-                break
+        evento = find_event_by_subject(eventos, cliente.weekly_event_subject)
 
         if evento:
+            # MODE-02: usar hora real del evento en lugar del hardcodeado 17:00
+            fecha_reunion = _fecha_evento(evento)
+            logger.info(f"  Hora real del evento: {fecha_reunion.strftime('%H:%M')}")
+
             join_url = (evento.get("onlineMeeting") or {}).get("joinUrl")
             if join_url:
                 meeting = resolve_meeting_id(join_url)
@@ -210,6 +217,10 @@ def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: dateti
     try:
         result = post_message(cliente.thread_id, html)
         msg_id = result.get("id", "?")
+        degraded = bool(analisis.get("advertencia"))
+        if degraded:
+            logger.info(f"  POST publicado en modo degradado (sin transcript) (messageId: {msg_id})")
+            return "post_degraded"
         logger.info(f"  POST publicado OK (messageId: {msg_id})")
         return "post_ok"
     except Exception as e:
@@ -222,6 +233,18 @@ def procesar_previa(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: date
     logger.info(f"[{cliente.alias.upper()}] Modo PREVIA — reunión del {fecha_reunion.strftime('%d/%m')}")
 
     lunes = _lunes_de_semana(ahora)
+
+    # MODE-02: obtener hora real del evento de calendario
+    try:
+        cal_start = fecha_reunion.replace(hour=0, minute=0, second=0)
+        cal_end = fecha_reunion.replace(hour=23, minute=59, second=59)
+        eventos_cal = get_calendar_view(cal_start, cal_end)
+        evento_real = find_event_by_subject(eventos_cal, cliente.weekly_event_subject)
+        if evento_real:
+            fecha_reunion = _fecha_evento(evento_real)
+            logger.info(f"  Hora real del evento: {fecha_reunion.strftime('%H:%M')}")
+    except Exception as e:
+        logger.warning(f"  No se pudo obtener hora real del evento: {e}")
 
     # 1. Leer mensajes del chat
     messages = get_chat_messages(cliente.thread_id)

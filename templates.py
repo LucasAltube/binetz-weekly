@@ -119,6 +119,18 @@ def render_post(
 ) -> str:
     """Genera HTML del mensaje POST para el chat de Teams."""
 
+    # POST-05: Banner de modo degradado al tope si no hay transcript
+    advertencia = analisis_transcript.get("advertencia", "")
+    if advertencia:
+        degraded_banner = f"""<h3>⚠️ POST PARCIAL — SIN TRANSCRIPCIÓN</h3>
+<b>{advertencia}</b><br>
+<i>Los temas y accionables de la reunión no pudieron extraerse automáticamente. Completar manualmente si es necesario.</i>
+<hr>
+
+"""
+    else:
+        degraded_banner = ""
+
     # Sección 1: Estado de accionables anteriores
     if accionables_actualizados:
         s1_items = []
@@ -134,11 +146,9 @@ def render_post(
     # Sección 2: Temas tratados y nuevos accionables
     temas = analisis_transcript.get("temas", [])
     nuevos_acc = analisis_transcript.get("accionables", [])
-    advertencia = analisis_transcript.get("advertencia", "")
 
-    if transcript_truncado or advertencia:
-        warn = advertencia or "Transcripción parcial. Los temas y accionables pueden estar incompletos."
-        s2_warn = f"<br><b>⚠️ {warn}</b><br>"
+    if transcript_truncado:
+        s2_warn = "<br><b>⚠️ Transcripción parcial. Los temas y accionables pueden estar incompletos.</b><br>"
     else:
         s2_warn = ""
 
@@ -179,7 +189,7 @@ def render_post(
 <i>Generado: {generado_at.strftime('%d/%m %H:%M')}</i>
 <hr>
 
-<h3>📋 SECCIÓN 1 — Estado de accionables de la reunión anterior</h3>
+{degraded_banner}<h3>📋 SECCIÓN 1 — Estado de accionables de la reunión anterior</h3>
 {s1_html}
 <hr>
 
