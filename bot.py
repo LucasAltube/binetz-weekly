@@ -21,10 +21,14 @@ import sys
 from datetime import datetime, timedelta
 
 import pytz
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from config import CLIENTES, CLIENTES_MAP, ClienteWeekly, DIAS_NOMBRE
 from graph import (
     download_vtt,
+    find_event_by_subject,
     find_existing_previa,
     find_last_post,
     find_transcript_for_date,
@@ -54,7 +58,7 @@ TZ = pytz.timezone("America/Argentina/Buenos_Aires")
 def _lunes_de_semana(dt: datetime) -> datetime:
     """Devuelve el lunes 00:00 de la semana de dt."""
     lunes = dt - timedelta(days=dt.weekday())
-    return lunes.replace(hour=0, minute=0, second=0, microsecond=0)
+    return lunes.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
 
 
 def _viernes_de_semana(dt: datetime) -> datetime:
@@ -263,9 +267,122 @@ def procesar_previa(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: date
         return f"error: {e}"
 
 
+# ── Diagnóstico ─────────────────────────────────────────────
+
+def procesar_diagnose(cliente: ClienteWeekly, ahora: datetime) -> dict:
+    """
+    Diagnóstico completo de la pipeline para un cliente. No publica nada.
+    Retorna un dict con el estado de cada componente.
+    """
+    logger.info(f"[{cliente.alias.upper()}] === DIAGNÓSTICO ===")
+    resultado = {"cliente": cliente.alias, "ok": True, "componentes": {}}
+
+    lunes = _lunes_de_semana(ahora)
+    fecha_reunion = TZ.localize(
+        (lunes + timedelta(days=cliente.dia)).replace(hour=17, minute=0, second=0, microsecond=0)
+    )
+
+    # 1. Calendario
+    try:
+        cal_start = fecha_reunion.replace(hour=0, minute=0, second=0)
+        cal_end = fecha_reunion.replace(hour=23, minute=59, second=59)
+        eventos = get_calendar_view(cal_start, cal_end)
+        evento = find_event_by_subject(eventos, cliente.weekly_event_subject)
+        resultado["componentes"]["calendario"] = {
+            "status": "ok" if evento else "warn",
+            "eventos_totales": len(eventos),
+            "evento_encontrado": bool(evento),
+            "subject_buscado": cliente.weekly_event_subject,
+        }
+        logger.info(f"  Calendario: {len(eventos)} eventos, reunión={'encontrada' if evento else 'NO encontrada'}")
+    except Exception as e:
+        resultado["componentes"]["calendario"] = {"status": "error", "error": str(e)}
+        resultado["ok"] = False
+        logger.error(f"  Calendario: ERROR — {e}")
+        evento = None
+
+    # 2. Meeting + Transcripts (solo si hay evento con joinUrl)
+    join_url = (evento or {}).get("onlineMeeting", {}).get("joinUrl") if evento else None
+    if join_url:
+        try:
+            meeting = resolve_meeting_id(join_url)
+            if meeting:
+                meeting_id = meeting["id"]
+                transcripts = get_transcripts(meeting_id)
+                transcript = find_transcript_for_date(transcripts, fecha_reunion)
+
+                resultado["componentes"]["transcripts"] = {
+                    "status": "ok" if transcripts else "warn",
+                    "meeting_id": meeting_id[:20] + "...",
+                    "transcripts_count": len(transcripts),
+                    "transcript_para_fecha": bool(transcript),
+                }
+                logger.info(f"  Meeting resuelto. Transcripts: {len(transcripts)}, para esta fecha: {bool(transcript)}")
+
+                # Intentar descargar VTT si hay transcript
+                if transcript:
+                    try:
+                        vtt = download_vtt(meeting_id, transcript["id"])
+                        resultado["componentes"]["vtt"] = {
+                            "status": "ok",
+                            "chars": len(vtt),
+                            "preview": vtt[:200].replace("\n", " "),
+                        }
+                        logger.info(f"  VTT descargado: {len(vtt)} chars. Preview: {vtt[:100]!r}")
+                    except Exception as e:
+                        resultado["componentes"]["vtt"] = {"status": "error", "error": str(e)}
+                        resultado["ok"] = False
+                        logger.error(f"  VTT: ERROR — {e}")
+            else:
+                resultado["componentes"]["transcripts"] = {"status": "warn", "detail": "Meeting no resuelto desde joinUrl"}
+        except Exception as e:
+            resultado["componentes"]["transcripts"] = {"status": "error", "error": str(e)}
+            resultado["ok"] = False
+            logger.error(f"  Transcripts: ERROR — {e}")
+    else:
+        resultado["componentes"]["transcripts"] = {
+            "status": "skip",
+            "detail": "Sin joinUrl en el evento de calendario (o evento no encontrado)"
+        }
+
+    # 3. OpenProject queries
+    if cliente.op_project_id:
+        try:
+            tickets = get_tickets_abiertos(cliente)
+            horas = get_horas_periodo(cliente, lunes, ahora)
+            sin_mov = get_tickets_sin_movimiento(cliente)
+            resultado["componentes"]["openproject"] = {
+                "status": "ok",
+                "mode": cliente.op_query_mode,
+                "project_id": cliente.op_project_id,
+                "tickets_abiertos": len(tickets),
+                "horas_semana": sum(float(h.get("horas", 0)) for h in horas),
+                "tickets_sin_movimiento": len(sin_mov),
+            }
+            logger.info(f"  OP ({cliente.op_query_mode}): {len(tickets)} tickets, {len(horas)} personas con horas, {len(sin_mov)} sin movimiento")
+        except Exception as e:
+            resultado["componentes"]["openproject"] = {"status": "error", "error": str(e)}
+            resultado["ok"] = False
+            logger.error(f"  OpenProject: ERROR — {e}")
+    else:
+        resultado["componentes"]["openproject"] = {"status": "skip", "detail": "op_project_id no configurado"}
+
+    # 4. Chat accesible
+    try:
+        messages = get_chat_messages(cliente.thread_id, top=5)
+        resultado["componentes"]["chat"] = {"status": "ok", "mensajes_recientes": len(messages)}
+        logger.info(f"  Chat: {len(messages)} mensajes recientes leídos OK")
+    except Exception as e:
+        resultado["componentes"]["chat"] = {"status": "error", "error": str(e)}
+        resultado["ok"] = False
+        logger.error(f"  Chat: ERROR — {e}")
+
+    return resultado
+
+
 # ── Loop principal ──────────────────────────────────────────
 
-def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = False):
+def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = False, diagnose: bool = False):
     """Loop principal: procesa todos los clientes de la semana."""
     ahora = datetime.now(TZ)
     logger.info(f"=== Bot de Weeklys — {ahora.strftime('%A %d/%m/%Y %H:%M')} ===")
@@ -292,6 +409,17 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
     pendientes_por_error = []
 
     for cliente in clientes:
+        # Modo diagnóstico: no publica nada, solo valida la pipeline
+        if diagnose:
+            try:
+                resultado = procesar_diagnose(cliente, ahora)
+                resultados[cliente.alias] = "diagnose_ok" if resultado["ok"] else "diagnose_warn"
+            except Exception as e:
+                logger.error(f"[{cliente.alias.upper()}] Error en diagnóstico: {e}")
+                resultados[cliente.alias] = f"error_fatal: {e}"
+                pendientes_por_error.append(cliente)
+            continue
+
         # Calcular fecha de la reunión de esta semana
         lunes = _lunes_de_semana(ref)
         fecha_reunion = lunes + timedelta(days=cliente.dia)
@@ -361,12 +489,14 @@ def main():
     parser.add_argument("--semana-pasada", action="store_true", help="Procesar semana anterior")
     parser.add_argument("--cliente", type=str, help="Procesar solo un cliente (alias)")
     parser.add_argument("--dry-run", action="store_true", help="Generar sin publicar")
+    parser.add_argument("--diagnose", action="store_true", help="Diagnóstico sin publicar — valida la pipeline end-to-end")
     args = parser.parse_args()
 
     run(
         semana_pasada=args.semana_pasada,
         solo_cliente=args.cliente,
         dry_run=args.dry_run,
+        diagnose=args.diagnose,
     )
 
 
