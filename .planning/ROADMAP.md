@@ -25,7 +25,11 @@
   2. Un transcript VTT de una reunión real se descarga completo y el POST se genera con contenido del transcript (no vacío)
   3. El cliente `binid` (op_query_mode=flat) genera PREVIA y POST sin errores de query OP
   4. El bot completa el loop para los 10 clientes configurados en un día hábil sin intervención manual
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 01-01-PLAN.md — Fix cron (weekly.sh → python bot.py) + auth --verify + .env.example completo
+- [ ] 01-02-PLAN.md — Agregar --diagnose a bot.py + checkpoint validación E2E (POST-04 + OP-02)
+
 **UI hint**: no
 
 ### Phase 2: Robustness
@@ -57,7 +61,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Critical Path to Autonomy | 0/? | Not started | - |
+| 1. Critical Path to Autonomy | 0/2 | Not started | - |
 | 2. Robustness | 0/? | Not started | - |
 | 3. Quality & Observability | 0/? | Not started | - |
 
