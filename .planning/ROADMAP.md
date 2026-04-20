@@ -55,7 +55,10 @@ Plans:
   1. `pytest` pasa sin errores cubriendo `render_previa()`, `render_post()`, parsing VTT, chunking, y detección de modo PREVIA/POST
   2. Cada ejecución del bot emite una línea de log por cliente con campos: cliente, modo, resultado (`ok` / `degraded` / `error`), y timestamp
   3. El skill MCP `clientes-weekly` refleja los clientes activos, modos, constraints de VTT/Teams y decisiones clave del código actual
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 03-01-PLAN.md — Tests unitarios (templates, chunking VTT, detección de modo)
+- [ ] 03-02-PLAN.md — Logging estructurado por cliente + actualización skill MCP
 **UI hint**: no
 
 ---
@@ -66,7 +69,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Critical Path to Autonomy | 2/2 | Complete | 2026-04-20 |
 | 2. Robustness | 1/1 | Complete | 2026-04-20 |
-| 3. Quality & Observability | 0/? | Not started | - |
+| 3. Quality & Observability | 0/2 | Not started | - |
 
 ---
 
