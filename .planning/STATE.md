@@ -3,39 +3,48 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-04-20T12:16:00.000Z"
+last_updated: "2026-04-20T12:30:00.000Z"
 progress:
   total_phases: 3
-  completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  completed_phases: 2
+  total_plans: 3
+  completed_plans: 3
 ---
 
 # Project State: Clientes Weekly Bot
 
 ## Current Phase
 
-Phase 02 — robustness (pending planning)
+Phase 03 — Quality & Observability
 
 ## Status
 
-Phase 01 COMPLETA ✅ — Phase 02 pendiente planificación
+Phase 01 COMPLETA ✅ — Phase 02 COMPLETA ✅ — Phase 03 pendiente
 
 ## Project Reference
 
 See: `.planning/PROJECT.md`
 
 **Core value:** Bot 100% autónomo sin intervención manual para todos los clientes
-**Current focus:** Phase 02 — robustness
+**Current focus:** Phase 03 — Quality & Observability
 
 ## Progress Bar
 
 ```
-Phase 0 [✓] → Phase 1 [✓] → Phase 2 [ ] → Phase 3 [ ]
-                                  ↑ HERE
+Phase 0 [✓] → Phase 1 [✓] → Phase 2 [✓] → Phase 3 [ ]
+                                                ↑ HERE
 ```
 
 ## Completed Phases
+
+### Phase 2 — Robustness (completada 2026-04-20)
+
+- PRE-03: `find_last_post` usa Azure AD user ID (no displayName hardcodeado)
+- MODE-02: `fecha_reunion` desde evento real de calendario — binid: 20:00, gf: 17:00
+- POST-05: Banner ⚠️ prominente en POST sin transcript + retorno `post_degraded`
+- POST-06: `find_post_this_week()` — idempotencia, no duplica si cron corre 2 veces
+
+**Verificación:** `binid --dry-run` → `Hora real del evento: 20:00` ✅
 
 ### Phase 1 — Critical Path to Autonomy (completada 2026-04-20)
 
@@ -46,13 +55,6 @@ Phase 0 [✓] → Phase 1 [✓] → Phase 2 [ ] → Phase 3 [ ]
 
 **Brownfield (Phase 0):**
 - AUTH-01, MODE-01, PRE-01, PRE-02, POST-01, POST-02, POST-03, OP-01
-
-### Adelantos de Phase 2 (commiteados junto con Phase 1)
-
-- PRE-03: `find_last_post` usa Azure AD user ID (no displayName hardcodeado)
-- POST-05: Banner ⚠️ prominente en POST sin transcript
-- POST-06: `find_post_this_week()` — idempotencia, no duplica si cron corre 2 veces
-- MODE-02: `fecha_reunion` desde evento real de calendario (no hardcoded 17:00)
 
 ## Accumulated Context
 
@@ -88,11 +90,10 @@ Phase 0 [✓] → Phase 1 [✓] → Phase 2 [ ] → Phase 3 [ ]
 
 ## Next Action
 
-Planificar Phase 2: `/gsd-plan-phase 2`
+Planificar Phase 3: `/gsd-plan-phase 3`
 
-Phase 2 requirements restantes (MODE-02, PRE-03, POST-05, POST-06 ya están implementados):
-- Verificar cobertura completa de Phase 2 o declarar Phase 2 completa
+Phase 3 requirements: TEST-01, TEST-02, TEST-03, OBS-01, SKILL-01
 
 ---
 *Initialized: 2026-04-18*
-*Last updated: 2026-04-20 (Phase 1 complete, Phase 2 adelantos commiteados)*
+*Last updated: 2026-04-20 (Phase 2 complete, iniciando Phase 3)*

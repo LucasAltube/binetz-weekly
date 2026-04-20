@@ -9,7 +9,7 @@
 ## Phases
 
 - [x] **Phase 1: Critical Path to Autonomy** — Bot corre sin supervisión: transcripts end-to-end, token cache en servidor, cron funcional, OP para todos los clientes
-- [ ] **Phase 2: Robustness** — Casos borde manejados limpiamente: modo degradado sin transcript, POST idempotente, fecha dinámica del calendario, find_last_post sin hardcoding
+- [x] **Phase 2: Robustness** — Casos borde manejados limpiamente: modo degradado sin transcript, POST idempotente, fecha dinámica del calendario, find_last_post sin hardcoding
 - [ ] **Phase 3: Quality & Observability** — Tests, logs estructurados, y skill MCP sincronizado con el código
 
 ---
@@ -41,7 +41,10 @@ Plans:
   2. Si el cron corre dos veces el mismo día para un cliente, no aparece un segundo POST duplicado en el canal de Teams
   3. La hora mostrada en PREVIA/POST refleja la hora real del evento de calendario del cliente, no 17:00 hardcodeado
   4. `find_last_post` encuentra el post anterior correctamente aunque el displayName del usuario haya cambiado o difiera entre entornos
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+- [x] 02-01-PLAN.md — PRE-03 (user ID robusto) + MODE-02 (hora real evento) + POST-05 (banner degradado) + POST-06 (POST idempotente)
+
 **UI hint**: no
 
 ### Phase 3: Quality & Observability
@@ -62,7 +65,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Critical Path to Autonomy | 2/2 | Complete | 2026-04-20 |
-| 2. Robustness | 0/? | Not started | - |
+| 2. Robustness | 1/1 | Complete | 2026-04-20 |
 | 3. Quality & Observability | 0/? | Not started | - |
 
 ---
@@ -75,10 +78,10 @@ Plans:
 | AUTH-03 | Phase 1 | ✅ Complete |
 | POST-04 | Phase 1 | ✅ Complete |
 | OP-02 | Phase 1 | ✅ Complete |
-| MODE-02 | Phase 2 | Pending |
-| PRE-03 | Phase 2 | Pending |
-| POST-05 | Phase 2 | Pending |
-| POST-06 | Phase 2 | Pending |
+| MODE-02 | Phase 2 | ✅ Complete |
+| PRE-03 | Phase 2 | ✅ Complete |
+| POST-05 | Phase 2 | ✅ Complete |
+| POST-06 | Phase 2 | ✅ Complete |
 | TEST-01 | Phase 3 | Pending |
 | TEST-02 | Phase 3 | Pending |
 | TEST-03 | Phase 3 | Pending |

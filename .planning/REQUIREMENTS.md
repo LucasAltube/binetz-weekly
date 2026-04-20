@@ -14,13 +14,13 @@
 ### Mode Detection
 
 - [x] **MODE-01**: Bot detecta automáticamente PREVIA vs POST según día del cliente (ya implementado)
-- [ ] **MODE-02**: `fecha_reunion` se obtiene del evento de calendario real (no hardcoded a 17:00)
+- [x] **MODE-02**: `fecha_reunion` se obtiene del evento de calendario real (no hardcoded a 17:00)
 
 ### PREVIA
 
 - [x] **PRE-01**: Genera HTML de PREVIA con accionables pendientes y contexto OP (ya implementado)
 - [x] **PRE-02**: PATCH si ya existe PREVIA de la semana, POST si no (idempotente) (ya implementado)
-- [ ] **PRE-03**: `find_last_post` es robusto — no depende de displayName hardcodeado del usuario
+- [x] **PRE-03**: `find_last_post` es robusto — no depende de displayName hardcodeado del usuario
 
 ### POST / Transcripts
 
@@ -28,8 +28,8 @@
 - [x] **POST-02**: VTT se descarga con requests directo (no graph_call) para evitar truncamiento (ya implementado)
 - [x] **POST-03**: Chunking map-reduce paralelo (4 threads) para VTT > 80K chars (ya implementado)
 - [ ] **POST-04**: Transcripts se bajan y procesan end-to-end (Application Access Policy validada en producción)
-- [ ] **POST-05**: Modo degradado limpio cuando no hay transcript — genera POST parcial con aviso
-- [ ] **POST-06**: POST es idempotente — no duplica si ya existe post de la misma semana
+- [x] **POST-05**: Modo degradado limpio cuando no hay transcript — genera POST parcial con aviso
+- [x] **POST-06**: POST es idempotente — no duplica si ya existe post de la misma semana
 
 ### OpenProject Integration
 
@@ -73,11 +73,10 @@
 |-------------|-------|--------|
 | AUTH-02 | Phase 1 | Pending |
 | AUTH-03 | Phase 1 | Pending |
-| MODE-02 | Phase 2 | Pending |
-| PRE-03 | Phase 2 | Pending |
-| POST-04 | Phase 1 | Pending |
-| POST-05 | Phase 2 | Pending |
-| POST-06 | Phase 2 | Pending |
+| MODE-02 | Phase 2 | ✅ Complete |
+| PRE-03 | Phase 2 | ✅ Complete |
+| POST-05 | Phase 2 | ✅ Complete |
+| POST-06 | Phase 2 | ✅ Complete |
 | OP-02 | Phase 1 | Pending |
 | TEST-01 | Phase 3 | Pending |
 | TEST-02 | Phase 3 | Pending |
