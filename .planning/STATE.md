@@ -3,11 +3,11 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-04-20T12:30:00.000Z"
+last_updated: "2026-04-20T12:45:00.000Z"
 progress:
   total_phases: 3
   completed_phases: 2
-  total_plans: 3
+  total_plans: 5
   completed_plans: 3
 ---
 
@@ -90,9 +90,11 @@ Phase 0 [✓] → Phase 1 [✓] → Phase 2 [✓] → Phase 3 [ ]
 
 ## Next Action
 
-Planificar Phase 3: `/gsd-plan-phase 3`
+Ejecutar Phase 3: `/gsd-execute-phase 3`
 
-Phase 3 requirements: TEST-01, TEST-02, TEST-03, OBS-01, SKILL-01
+Phase 3 plans (Wave 1 — paralelos):
+- `03-01`: Tests unitarios (TEST-01, TEST-02, TEST-03) — autónomo
+- `03-02`: Logging estructurado + skill MCP (OBS-01, SKILL-01) — tiene checkpoint en SKILL-01
 
 ---
 *Initialized: 2026-04-18*
