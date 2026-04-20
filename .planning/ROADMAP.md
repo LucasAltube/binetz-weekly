@@ -8,7 +8,7 @@
 
 ## Phases
 
-- [ ] **Phase 1: Critical Path to Autonomy** — Bot corre sin supervisión: transcripts end-to-end, token cache en servidor, cron funcional, OP para todos los clientes
+- [x] **Phase 1: Critical Path to Autonomy** — Bot corre sin supervisión: transcripts end-to-end, token cache en servidor, cron funcional, OP para todos los clientes
 - [ ] **Phase 2: Robustness** — Casos borde manejados limpiamente: modo degradado sin transcript, POST idempotente, fecha dinámica del calendario, find_last_post sin hardcoding
 - [ ] **Phase 3: Quality & Observability** — Tests, logs estructurados, y skill MCP sincronizado con el código
 
@@ -27,8 +27,8 @@
   4. El bot completa el loop para los 10 clientes configurados en un día hábil sin intervención manual
 **Plans:** 2 plans
 Plans:
-- [ ] 01-01-PLAN.md — Fix cron (weekly.sh → python bot.py) + auth --verify + .env.example completo
-- [ ] 01-02-PLAN.md — Agregar --diagnose a bot.py + checkpoint validación E2E (POST-04 + OP-02)
+- [x] 01-01-PLAN.md — Fix cron (weekly.sh → python bot.py) + auth --verify + .env.example completo
+- [x] 01-02-PLAN.md — Agregar --diagnose a bot.py + checkpoint validación E2E (POST-04 + OP-02)
 
 **UI hint**: no
 
@@ -61,7 +61,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Critical Path to Autonomy | 0/2 | Not started | - |
+| 1. Critical Path to Autonomy | 2/2 | Complete | 2026-04-20 |
 | 2. Robustness | 0/? | Not started | - |
 | 3. Quality & Observability | 0/? | Not started | - |
 
@@ -71,10 +71,10 @@ Plans:
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-02 | Phase 1 | Pending |
-| AUTH-03 | Phase 1 | Pending |
-| POST-04 | Phase 1 | Pending |
-| OP-02 | Phase 1 | Pending |
+| AUTH-02 | Phase 1 | ✅ Complete |
+| AUTH-03 | Phase 1 | ✅ Complete |
+| POST-04 | Phase 1 | ✅ Complete |
+| OP-02 | Phase 1 | ✅ Complete |
 | MODE-02 | Phase 2 | Pending |
 | PRE-03 | Phase 2 | Pending |
 | POST-05 | Phase 2 | Pending |

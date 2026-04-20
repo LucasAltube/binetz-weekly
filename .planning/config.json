@@ -6,5 +6,7 @@
   "commit_docs": true,
   "brownfield": true,
   "skip_research": true,
-  "workflow": "new-project"
+  "workflow": {
+    "_auto_chain_active": false
+  }
 }
