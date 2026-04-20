@@ -98,6 +98,23 @@ def _extraer_accionables_de_post(post_msg: dict) -> list[dict]:
     return accionables
 
 
+def _detect_mode(cliente: ClienteWeekly, ahora: datetime, semana_pasada: bool = False) -> str:
+    """Detecta si el bot debe publicar PREVIA o POST para este cliente.
+
+    Lógica:
+      - semana_pasada=True → siempre POST (reprocesando)
+      - cliente.dia < hoy_weekday → POST (la reunión ya pasó esta semana)
+      - cliente.dia == hoy_weekday → POST (la reunión es hoy, el cron corre a las 18h)
+      - cliente.dia > hoy_weekday → PREVIA (la reunión aún no ocurrió)
+    """
+    if semana_pasada:
+        return "post"
+    hoy = ahora.weekday()
+    if cliente.dia <= hoy:
+        return "post"
+    return "previa"
+
+
 def _fecha_evento(evento: dict) -> datetime:
     """Extrae la fecha/hora de inicio de un evento de calendario."""
     start = evento.get("start", {})
@@ -449,18 +466,7 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
         # Localizar al timezone
         fecha_reunion = TZ.localize(fecha_reunion.replace(hour=17, minute=0))  # hora aprox de reuniones
 
-        if semana_pasada:
-            # En modo semana pasada, todo es POST
-            modo = "post"
-        elif cliente.dia < hoy_weekday:
-            # La reunión ya pasó esta semana
-            modo = "post"
-        elif cliente.dia == hoy_weekday:
-            # La reunión es hoy — a las 18h ya debería haber terminado
-            modo = "post"
-        else:
-            # La reunión aún no ocurrió
-            modo = "previa"
+        modo = _detect_mode(cliente, ahora, semana_pasada)
 
         try:
             if modo == "post":
@@ -473,6 +479,21 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
             resultados[cliente.alias] = f"error_fatal: {e}"
             pendientes_por_error.append(cliente)
 
+        # Structured log por cliente (OBS-01)
+        _raw = resultados.get(cliente.alias, "error")
+        _log_res = (
+            "error" if isinstance(_raw, str) and "error" in _raw
+            else "degraded" if _raw == "post_degraded"
+            else "post_ya_existe" if _raw == "post_ya_existe"
+            else "ok"
+        )
+        logger.info(json.dumps({
+            "ts": datetime.now(TZ).strftime("%Y-%m-%dT%H:%M:%S"),
+            "cliente": cliente.alias,
+            "modo": modo,
+            "resultado": _log_res,
+        }, ensure_ascii=False))
+
     # Segunda ronda para clientes que fallaron (regla de resiliencia)
     if pendientes_por_error:
         logger.info(f"\n=== Reintentando {len(pendientes_por_error)} cliente(s) con error ===")
@@ -481,7 +502,7 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
             fecha_reunion = lunes + timedelta(days=cliente.dia)
             fecha_reunion = TZ.localize(fecha_reunion.replace(hour=17, minute=0))
 
-            modo = "post" if (semana_pasada or cliente.dia <= hoy_weekday) else "previa"
+            modo = _detect_mode(cliente, ahora, semana_pasada)
 
             try:
                 if modo == "post":
@@ -493,6 +514,21 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
             except Exception as e:
                 logger.error(f"  [{cliente.alias.upper()}] Reintento fallido: {e}")
                 resultados[cliente.alias] = f"error_definitivo: {e}"
+
+            # Structured log reintento (OBS-01)
+            _raw = resultados.get(cliente.alias, "error")
+            _log_res = (
+                "error" if isinstance(_raw, str) and "error" in _raw
+                else "degraded" if _raw == "post_degraded"
+                else "post_ya_existe" if _raw == "post_ya_existe"
+                else "ok"
+            )
+            logger.info(json.dumps({
+                "ts": datetime.now(TZ).strftime("%Y-%m-%dT%H:%M:%S"),
+                "cliente": cliente.alias,
+                "modo": modo,
+                "resultado": _log_res,
+            }, ensure_ascii=False))
 
     # Resumen
     logger.info("\n=== RESUMEN ===")
