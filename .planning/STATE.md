@@ -2,40 +2,50 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: in_progress
-last_updated: "2026-04-20T12:45:00.000Z"
+status: complete
+last_updated: "2026-04-20T17:00:00.000Z"
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 5
-  completed_plans: 3
+  completed_plans: 5
 ---
 
 # Project State: Clientes Weekly Bot
 
 ## Current Phase
 
-Phase 03 — Quality & Observability
+**MILESTONE v1.0 COMPLETO** ✅
 
 ## Status
 
-Phase 01 COMPLETA ✅ — Phase 02 COMPLETA ✅ — Phase 03 pendiente
+Phase 01 COMPLETA ✅ — Phase 02 COMPLETA ✅ — Phase 03 COMPLETA ✅
 
 ## Project Reference
 
 See: `.planning/PROJECT.md`
 
 **Core value:** Bot 100% autónomo sin intervención manual para todos los clientes
-**Current focus:** Phase 03 — Quality & Observability
+**Current focus:** Milestone v1 alcanzado — producción
 
 ## Progress Bar
 
 ```
-Phase 0 [✓] → Phase 1 [✓] → Phase 2 [✓] → Phase 3 [ ]
-                                                ↑ HERE
+Phase 0 [✓] → Phase 1 [✓] → Phase 2 [✓] → Phase 3 [✓]
+                                                 ✅ DONE
 ```
 
 ## Completed Phases
+
+### Phase 3 — Quality & Observability (completada 2026-04-20)
+
+- TEST-01: `tests/test_templates.py` — 12 tests para `render_previa()` y `render_post()`
+- TEST-02: `tests/test_llm.py` — 6 tests para `_split_chunks()` (sin llamadas LLM)
+- TEST-03: `tests/test_bot.py` — 7 tests para `_detect_mode()` (detección PREVIA/POST)
+- OBS-01: `run()` emite `logger.info(json.dumps({ts, cliente, modo, resultado}))` por cliente
+- SKILL-01: skill local `clientes-weekly` actualizado con 4 gaps: Teams HTML, user ID, post_degraded, post_ya_existe
+
+**Verificación:** `pytest tests/` → 25/25 PASSED ✅
 
 ### Phase 2 — Robustness (completada 2026-04-20)
 
@@ -72,6 +82,7 @@ Phase 0 [✓] → Phase 1 [✓] → Phase 2 [✓] → Phase 3 [ ]
 | fecha_reunion desde evento de calendario | ✓ Implementado (MODE-02) |
 | TOKEN_CACHE_FILE configurable via TOKEN_CACHE_PATH env | ✓ Locked |
 | --verify usa exit codes para integración shell no-interactiva | ✓ Locked |
+| pytest via /Users/lucas/Library/Python/3.11/bin/pytest (conflicto paquete uno) | ✓ Locked |
 
 ### Active Constraints
 
@@ -90,12 +101,13 @@ Phase 0 [✓] → Phase 1 [✓] → Phase 2 [✓] → Phase 3 [ ]
 
 ## Next Action
 
-Ejecutar Phase 3: `/gsd-execute-phase 3`
+**Milestone v1.0 completo.** El bot está listo para producción.
 
-Phase 3 plans (Wave 1 — paralelos):
-- `03-01`: Tests unitarios (TEST-01, TEST-02, TEST-03) — autónomo
-- `03-02`: Logging estructurado + skill MCP (OBS-01, SKILL-01) — tiene checkpoint en SKILL-01
+Próximos pasos sugeridos (fuera del scope de v1):
+- Configurar cron en servidor (weekly.sh ya existe)
+- Monitorear primeras ejecuciones reales
+- Agregar alertas si el bot falla para un cliente
 
 ---
 *Initialized: 2026-04-18*
-*Last updated: 2026-04-20 (Phase 2 complete, iniciando Phase 3)*
+*Last updated: 2026-04-20 (Phase 3 complete — Milestone v1.0 alcanzado)*

@@ -10,7 +10,7 @@
 
 - [x] **Phase 1: Critical Path to Autonomy** — Bot corre sin supervisión: transcripts end-to-end, token cache en servidor, cron funcional, OP para todos los clientes
 - [x] **Phase 2: Robustness** — Casos borde manejados limpiamente: modo degradado sin transcript, POST idempotente, fecha dinámica del calendario, find_last_post sin hardcoding
-- [ ] **Phase 3: Quality & Observability** — Tests, logs estructurados, y skill MCP sincronizado con el código
+- [x] **Phase 3: Quality & Observability** — Tests, logs estructurados, y skill MCP sincronizado con el código
 
 ---
 
@@ -57,8 +57,8 @@ Plans:
   3. El skill MCP `clientes-weekly` refleja los clientes activos, modos, constraints de VTT/Teams y decisiones clave del código actual
 **Plans:** 2 plans
 Plans:
-- [ ] 03-01-PLAN.md — Tests unitarios (templates, chunking VTT, detección de modo)
-- [ ] 03-02-PLAN.md — Logging estructurado por cliente + actualización skill MCP
+- [x] 03-01-PLAN.md — Tests unitarios (templates, chunking VTT, detección de modo)
+- [x] 03-02-PLAN.md — Logging estructurado por cliente + actualización skill MCP
 **UI hint**: no
 
 ---
@@ -69,7 +69,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Critical Path to Autonomy | 2/2 | Complete | 2026-04-20 |
 | 2. Robustness | 1/1 | Complete | 2026-04-20 |
-| 3. Quality & Observability | 0/2 | Not started | - |
+| 3. Quality & Observability | 2/2 | Complete | 2026-04-20 |
 
 ---
 
@@ -85,11 +85,11 @@ Plans:
 | PRE-03 | Phase 2 | ✅ Complete |
 | POST-05 | Phase 2 | ✅ Complete |
 | POST-06 | Phase 2 | ✅ Complete |
-| TEST-01 | Phase 3 | Pending |
-| TEST-02 | Phase 3 | Pending |
-| TEST-03 | Phase 3 | Pending |
-| OBS-01 | Phase 3 | Pending |
-| SKILL-01 | Phase 3 | Pending |
+| TEST-01 | Phase 3 | ✅ Complete |
+| TEST-02 | Phase 3 | ✅ Complete |
+| TEST-03 | Phase 3 | ✅ Complete |
+| OBS-01 | Phase 3 | ✅ Complete |
+| SKILL-01 | Phase 3 | ✅ Complete |
 
 **Mapped:** 13/13 v1 pending requirements ✓
 **Orphans:** 0 ✓
