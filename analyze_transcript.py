@@ -82,7 +82,7 @@ def call_llm(prompt: str, schema: Dict = None) -> Dict:
         }]
     
     payload = {
-        "model": "gpt-4o",
+        "model": "sonnet",
         "messages": messages,
         "temperature": 0.1,
         "max_tokens": 4000
@@ -129,7 +129,7 @@ def call_llm(prompt: str, schema: Dict = None) -> Dict:
 
 def analyze_short(text: str, metadata: str = "") -> Dict:
     """Single-pass analysis for short transcripts."""
-    full_prompt = MEETING_EXTRACTION_PROMPT.format(transcript=metadata + text)
+    full_prompt = MEETING_EXTRACTION_PROMPT.replace("{{transcript}}", metadata + text)
     return call_llm(full_prompt)
 
 
@@ -250,8 +250,11 @@ def main(transcript_file: str, title: str = "", date: str = "", duration: str = 
             title=title or "No especificado",
             date=date or "No especificado",
             duration=duration or "No especificado",
-            participants=participants or "No mencionados"
+            participants=participants or "No mencionados",
+            text=""  # placeholder, will be appended later
         )
+        # Remove the placeholder line
+        metadata = metadata.replace("\n\n{text}\n\"\"\"", "").replace("{text}", "")
     
     # Decision: short-circuit or map-reduce
     if len(text) <= CHUNK_THRESHOLD:

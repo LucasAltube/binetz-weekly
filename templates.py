@@ -5,8 +5,14 @@ Teams soporta un subset de HTML: <b>, <i>, <br>, <ul>/<li>, <h1>-<h3>, <pre>, <h
 NO soporta markdown ni estilos CSS. Los emojis van en texto plano.
 """
 
+import re
 from datetime import datetime
 from config import ClienteWeekly, DIAS_NOMBRE
+
+
+def _strip_html(text: str) -> str:
+    """Elimina cualquier tag HTML del texto para evitar bold/italic escapadas en Teams."""
+    return re.sub(r'<[^>]+>', '', text)
 
 
 def _formato_fecha(dt: datetime) -> str:
@@ -109,7 +115,6 @@ def render_previa(
 def render_post(
     cliente: ClienteWeekly,
     fecha_reunion: datetime,
-    accionables_actualizados: list[dict],
     analisis_transcript: dict,
     tickets_por_status: dict[str, int],
     horas: list[dict],
@@ -131,26 +136,14 @@ def render_post(
     else:
         degraded_banner = ""
 
-    # Sección 1: Estado de accionables anteriores
-    if accionables_actualizados:
-        s1_items = []
-        for a in accionables_actualizados:
-            estado = a.get("estado", "⏳")
-            tarea = a.get("tarea", "?")
-            nota = a.get("nota", "")
-            s1_items.append(f"<li>{estado} {tarea}" + (f" — <i>{nota}</i>" if nota else "") + "</li>")
-        s1_html = f"<ul>{''.join(s1_items)}</ul>"
-    else:
-        s1_html = "<i>No había accionables previos documentados.</i>"
-
-    # Sección 2: Temas tratados y nuevos accionables
+    # Sección 1 (ex 2): Temas tratados y nuevos accionables
     temas = analisis_transcript.get("temas", [])
     nuevos_acc = analisis_transcript.get("accionables", [])
 
     if transcript_truncado:
-        s2_warn = "<br><b>⚠️ Transcripción parcial. Los temas y accionables pueden estar incompletos.</b><br>"
+        s1_warn = "<br><b>⚠️ Transcripción parcial. Los temas y accionables pueden estar incompletos.</b><br>"
     else:
-        s2_warn = ""
+        s1_warn = ""
 
     temas_html = "<ul>" + "".join(f"<li>{t}</li>" for t in temas) + "</ul>" if temas else "<i>Sin temas extraídos.</i>"
 
@@ -164,48 +157,44 @@ def render_post(
     else:
         nuevos_html = "<i>No se identificaron accionables nuevos en la reunión.</i>"
 
-    # Sección 3: Modificaciones sugeridas en OP
+    # Sección 2 (ex 3): Modificaciones sugeridas en OP
     decisiones = analisis_transcript.get("decisiones", [])
     if decisiones:
-        s3_html = "<ul>" + "".join(f"<li>[ ] {d}</li>" for d in decisiones) + "</ul>"
+        s2_html = "<ul>" + "".join(f"<li>[ ] {d}</li>" for d in decisiones) + "</ul>"
     else:
-        s3_html = "<i>No se identificaron modificaciones pendientes en OP.</i>"
+        s2_html = "<i>No se identificaron modificaciones pendientes en OP.</i>"
 
-    # Sección 4: Sugerencias sobre OP
-    s4_parts = []
+    # Sección 3 (ex 4): Sugerencias sobre OP
+    s3_parts = []
     if tickets_sin_mov:
-        s4_parts.append(f"<b>Tickets con +30 días sin movimiento ({len(tickets_sin_mov)}):</b>")
-        s4_parts.append(_tickets_sin_movimiento_html(tickets_sin_mov))
+        s3_parts.append(f"<b>Tickets con +30 días sin movimiento ({len(tickets_sin_mov)}):</b>")
+        s3_parts.append(_tickets_sin_movimiento_html(tickets_sin_mov))
 
     total = sum(tickets_por_status.values()) if tickets_por_status else 0
-    s4_parts.append(f"<b>Total tickets activos:</b> {total}")
-    s4_parts.append(f"<b>Distribución:</b> {_tickets_resumen_html(tickets_por_status)}")
-    s4_parts.append(f"<b>Horas del período:</b> {_horas_resumen_html(horas)}")
+    s3_parts.append(f"<b>Total tickets activos:</b> {total}")
+    s3_parts.append(f"<b>Distribución:</b> {_tickets_resumen_html(tickets_por_status)}")
+    s3_parts.append(f"<b>Horas del período:</b> {_horas_resumen_html(horas)}")
 
-    s4_html = "<br>".join(s4_parts)
+    s3_html = "<br>".join(s3_parts)
 
     return f"""<h2>📋 Post Weekly — {cliente.alias.upper()}</h2>
 <b>Reunión:</b> {_formato_fecha(fecha_reunion)}<br>
 <i>Generado: {generado_at.strftime('%d/%m %H:%M')}</i>
 <hr>
 
-{degraded_banner}<h3>📋 SECCIÓN 1 — Estado de accionables de la reunión anterior</h3>
-{s1_html}
-<hr>
-
-<h3>🗣️ SECCIÓN 2 — Temas tratados hoy y nuevos accionables</h3>
-{s2_warn}
+{degraded_banner}<h3>🗣️ SECCIÓN 1 — Temas tratados y nuevos accionables</h3>
+{s1_warn}
 <b>Temas tratados:</b>
 {temas_html}
 <b>Nuevos accionables:</b>
 {nuevos_html}
 <hr>
 
-<h3>🔧 SECCIÓN 3 — Modificaciones en OP a realizar</h3>
-{s3_html}
+<h3>🔧 SECCIÓN 2 — Actualizaciones sugeridas en OP a realizar</h3>
+{s2_html}
 <hr>
 
-<h3>💡 SECCIÓN 4 — Sugerencias adicionales sobre OP</h3>
-{s4_html}
+<h3>💡 SECCIÓN 3 — Sugerencias adicionales sobre OP</h3>
+{s3_html}
 <hr>
 <i>Post generado automáticamente por el bot de Weekly.</i>"""

@@ -71,8 +71,9 @@ def _viernes_de_semana(dt: datetime) -> datetime:
 
 def _extraer_accionables_de_post(post_msg: dict) -> list[dict]:
     """
-    Extrae accionables del HTML de un POST anterior.
-    Busca líneas con 📌, ⏳, ✅, 🔴 y extrae tarea y responsable.
+    Extrae accionables NUEVOS del HTML de un POST anterior.
+    Solo extrae ítems con 📌 (nuevos accionables acordados en la reunión).
+    Ignora ⏳/✅/🔴 que son actualizaciones de estado de accionables previos.
     """
     if not post_msg:
         return []
@@ -80,15 +81,17 @@ def _extraer_accionables_de_post(post_msg: dict) -> list[dict]:
     body = post_msg.get("body", {}).get("content", "")
     accionables = []
 
-    # Buscar patrones de accionables en el HTML
-    # 📌 tarea — @responsable — fecha
-    # ⏳ tarea — responsable
-    patron = re.compile(r"[📌⏳✅🔴]\s*(.+?)(?:\s*—\s*@?([^—<]+))?(?:\s*—\s*([^<]+))?(?:<|$)")
+    # Solo 📌 = nuevos accionables acordados en la reunión
+    patron = re.compile(r"📌\s*(.+?)(?:\s*—\s*@?([^—<\n]+))?(?:\s*—\s*([^<\n]+))?(?:<|$)")
+    seen = set()
     for match in patron.finditer(body):
         tarea = match.group(1).strip()
         responsable = (match.group(2) or "").strip()
         fecha = (match.group(3) or "").strip()
-        if tarea:
+        # Deduplicar por tarea normalizada
+        key = re.sub(r"\s+", " ", tarea.lower())
+        if tarea and key not in seen:
+            seen.add(key)
             accionables.append({
                 "tarea": tarea,
                 "responsable": responsable,
@@ -132,7 +135,7 @@ def _fecha_evento(evento: dict) -> datetime:
 
 # ── Procesamiento por cliente ───────────────────────────────
 
-def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: datetime, dry_run: bool = False) -> str:
+def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: datetime, dry_run: bool = False, force: bool = False, force_new: bool = False) -> str:
     """Genera y publica el POST de una reunión que ya ocurrió."""
     logger.info(f"[{cliente.alias.upper()}] Modo POST — reunión del {fecha_reunion.strftime('%d/%m')}")
 
@@ -144,7 +147,7 @@ def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: dateti
     # POST-06: Idempotencia — no duplicar si ya hay POST de esta semana
     lunes_tz = TZ.localize(lunes) if lunes.tzinfo is None else lunes
     post_existente = find_post_this_week(messages, lunes_tz)
-    if post_existente and not dry_run:
+    if post_existente and not dry_run and not force and not force_new:
         msg_id = post_existente.get("id", "?")
         logger.info(f"  POST de esta semana ya existe (id={msg_id[:20]}...), omitiendo.")
         return "post_ya_existe"
@@ -217,7 +220,6 @@ def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: dateti
     html = render_post(
         cliente=cliente,
         fecha_reunion=fecha_reunion,
-        accionables_actualizados=accionables_actualizados,
         analisis_transcript=analisis,
         tickets_por_status=tickets_por_status,
         horas=horas,
@@ -232,6 +234,11 @@ def procesar_post(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: dateti
         return "dry_run"
 
     try:
+        if force and post_existente and not force_new:
+            msg_id_existente = post_existente.get("id", "")
+            patch_message(cliente.thread_id, msg_id_existente, html)
+            logger.info(f"  POST parcheado OK (messageId: {msg_id_existente})")
+            return "post_ok"
         result = post_message(cliente.thread_id, html)
         msg_id = result.get("id", "?")
         degraded = bool(analisis.get("advertencia"))
@@ -267,8 +274,12 @@ def procesar_previa(cliente: ClienteWeekly, fecha_reunion: datetime, ahora: date
     messages = get_chat_messages(cliente.thread_id)
     ultimo_post = find_last_post(messages)
     accionables_previos = _extraer_accionables_de_post(ultimo_post)
-    previa_existente = find_existing_previa(messages)
-    logger.info(f"  Accionables previos: {len(accionables_previos)}, previa existente: {'sí' if previa_existente else 'no'}")
+    previa_existente = find_existing_previa(messages, since=lunes)
+    if previa_existente:
+        previa_created = previa_existente.get("createdDateTime", "?")
+        logger.info(f"  Accionables previos: {len(accionables_previos)}, previa existente: sí (id={previa_existente['id']}, creada={previa_created})")
+    else:
+        logger.info(f"  Accionables previos: {len(accionables_previos)}, previa existente: no")
 
     # 2. Datos de OP
     tickets_por_status = get_tickets_por_status(cliente) if cliente.op_project_id else {}
@@ -422,7 +433,7 @@ def procesar_diagnose(cliente: ClienteWeekly, ahora: datetime) -> dict:
 
 # ── Loop principal ──────────────────────────────────────────
 
-def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = False, diagnose: bool = False):
+def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = False, diagnose: bool = False, force: bool = False, force_new: bool = False, force_previa: bool = False):
     """Loop principal: procesa todos los clientes de la semana."""
     ahora = datetime.now(TZ)
     logger.info(f"=== Bot de Weeklys — {ahora.strftime('%A %d/%m/%Y %H:%M')} ===")
@@ -467,10 +478,12 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
         fecha_reunion = TZ.localize(fecha_reunion.replace(hour=17, minute=0))  # hora aprox de reuniones
 
         modo = _detect_mode(cliente, ahora, semana_pasada)
+        if force_previa:
+            modo = "previa"
 
         try:
             if modo == "post":
-                result = procesar_post(cliente, fecha_reunion, ahora, dry_run)
+                result = procesar_post(cliente, fecha_reunion, ahora, dry_run, force, force_new)
             else:
                 result = procesar_previa(cliente, fecha_reunion, ahora, dry_run)
             resultados[cliente.alias] = result
@@ -506,7 +519,7 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
 
             try:
                 if modo == "post":
-                    result = procesar_post(cliente, fecha_reunion, ahora, dry_run)
+                    result = procesar_post(cliente, fecha_reunion, ahora, dry_run, force, force_new)
                 else:
                     result = procesar_previa(cliente, fecha_reunion, ahora, dry_run)
                 resultados[cliente.alias] = result
@@ -533,7 +546,7 @@ def run(semana_pasada: bool = False, solo_cliente: str = None, dry_run: bool = F
     # Resumen
     logger.info("\n=== RESUMEN ===")
     for alias, result in resultados.items():
-        status = "✅" if "ok" in result or result == "dry_run" else "❌"
+        status = "✅" if ("ok" in result or result in ("dry_run", "previa_creada", "previa_editada", "post_ya_existe")) else ("⚠️" if "degraded" in result else "❌")
         logger.info(f"  {status} {alias.upper()}: {result}")
 
     errores = [a for a, r in resultados.items() if "error" in r]
@@ -548,6 +561,9 @@ def main():
     parser.add_argument("--semana-pasada", action="store_true", help="Procesar semana anterior")
     parser.add_argument("--cliente", type=str, help="Procesar solo un cliente (alias)")
     parser.add_argument("--dry-run", action="store_true", help="Generar sin publicar")
+    parser.add_argument("--force", action="store_true", help="Forzar publicación — parchea post existente si lo hay")
+    parser.add_argument("--force-new", action="store_true", help="Forzar mensaje NUEVO — ignora idempotencia y no parchea")
+    parser.add_argument("--previa", action="store_true", help="Forzar modo PREVIA — útil para generar previa antes de una reunión que es hoy")
     parser.add_argument("--diagnose", action="store_true", help="Diagnóstico sin publicar — valida la pipeline end-to-end")
     args = parser.parse_args()
 
@@ -556,6 +572,9 @@ def main():
         solo_cliente=args.cliente,
         dry_run=args.dry_run,
         diagnose=args.diagnose,
+        force=args.force,
+        force_new=args.force_new,
+        force_previa=args.previa,
     )
 
 

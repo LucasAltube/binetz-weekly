@@ -29,6 +29,8 @@ Cuando el usuario pide ejecutar las weeklys de la semana (sin especificar client
    - Si la reunión **aún no ocurrió** → ejecuta modo **previa** (`weekly.py config_X --previa --yes`)
 3. Reporta el resultado de cada ejecución
 
+**REGLA OBLIGATORIA**: Al inicio de cada sesión, el agente debe revisar SIEMPRE el calendario de la semana en curso (lunes-domingo) y listar TODAS las weeklys de clientes detectadas, verificando cuáles tienen post/summary generado y cuáles no. No asumir que ya se procesaron — verificar cada una.
+
 ## Comando principal
 
 ```python

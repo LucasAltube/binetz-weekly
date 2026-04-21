@@ -1,0 +1,16 @@
+# Credenciales y tokens — NUNCA commitear
+.env
+.access_token
+.device_flow.json
+.token_cache.json
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+
+# VTTs descargados (archivos grandes, temporales)
+vtt_downloads/
+
+# macOS
+.DS_Store

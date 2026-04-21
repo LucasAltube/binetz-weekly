@@ -139,5 +139,5 @@ Participantes del calendario: {participants}
 
 ## Transcripción
 
-{transcript}
+{text}
 """

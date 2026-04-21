@@ -126,6 +126,8 @@ def graph_post(endpoint: str, json_body: dict) -> dict:
 def graph_patch(endpoint: str, json_body: dict) -> dict:
     resp = _request("PATCH", f"{GRAPH_BASE}{endpoint}", json=json_body)
     resp.raise_for_status()
+    if resp.status_code == 204 or not resp.content:
+        return {}
     return resp.json()
 
 
@@ -191,14 +193,22 @@ def find_last_post(messages: list[dict], bot_name: str = "Lucas Altube") -> Opti
     return None
 
 
-def find_existing_previa(messages: list[dict], bot_name: str = "Lucas Altube") -> Optional[dict]:
+def find_existing_previa(messages: list[dict], bot_name: str = "Lucas Altube", since: Optional[datetime] = None) -> Optional[dict]:
     """
     Busca mensaje de PREVIA existente para hacer PATCH.
 
     PRE-03: Usa el Azure AD user ID del usuario autenticado cuando está disponible.
     Fallback a displayName si no hay user ID.
+
+    since: si se especifica, solo considera mensajes creados a partir de esa fecha (UTC).
+           Usar el lunes de la semana actual para evitar parchear previas de semanas anteriores.
     """
+    import pytz
     my_id = _get_my_user_id()
+
+    if since is not None and since.tzinfo is None:
+        since = pytz.utc.localize(since)
+
     for msg in messages:
         body = msg.get("body", {}).get("content", "")
         if "Previa Weekly" not in body:
@@ -206,11 +216,22 @@ def find_existing_previa(messages: list[dict], bot_name: str = "Lucas Altube") -
         sender = msg.get("from") or {}
         user = sender.get("user") or {}
         if my_id:
-            if user.get("id") == my_id:
-                return msg
+            if user.get("id") != my_id:
+                continue
         else:
-            if user.get("displayName") == bot_name:
-                return msg
+            if user.get("displayName") != bot_name:
+                continue
+        if since is not None:
+            created_str = msg.get("createdDateTime", "")
+            try:
+                created = datetime.fromisoformat(created_str.replace("Z", "+00:00"))
+                if created.tzinfo is None:
+                    created = pytz.utc.localize(created)
+                if created < since:
+                    continue
+            except Exception:
+                continue
+        return msg
     return None
 
 
@@ -271,6 +292,15 @@ def patch_message(thread_id: str, message_id: str, content_html: str) -> dict:
         }
     }
     return graph_patch(f"/chats/{thread_id}/messages/{message_id}", body)
+
+
+def delete_message(thread_id: str, message_id: str) -> bool:
+    """
+    Soft-delete de un mensaje en el chat (requiere Chat.ReadWrite delegado).
+    Retorna True si el delete fue exitoso (204), False en cualquier otro caso.
+    """
+    resp = _request("DELETE", f"{GRAPH_BASE}/chats/{thread_id}/messages/{message_id}")
+    return resp.status_code == 204
 
 
 # ── Transcripts VTT ─────────────────────────────────────────
